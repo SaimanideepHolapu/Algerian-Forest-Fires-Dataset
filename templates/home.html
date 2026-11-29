@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Predictor · FWI{% endblock %}
+{% block content %}
+{% set f = request.form %}
+{% set W = [('Temperature','Temperature','°C',15,45,1,'29'),('RH','Humidity','%',10,100,1,'57'),('Ws','Wind speed','km/h',0,40,1,'18'),('Rain','Rain','mm',0,20,0.1,'0')] %}
+{% set F = [('FFMC','FFMC','',0,100,0.1,'65.7'),('DMC','DMC','',0,70,0.1,'3.4'),('ISI','ISI','',0,20,0.1,'1.3')] %}
+<div class="layout">
+
+  <section class="panel glass rise">
+    <h1>Enter the <em>conditions</em></h1>
+    <p class="sub">Drag the sliders or type the numbers. Or start from a preset.</p>
+    <div class="chips">
+      <button type="button" class="chip" data-k="hot" data-p='{"Temperature":36,"RH":30,"Ws":22,"Rain":0,"FFMC":90,"DMC":40,"ISI":12,"Classes":1}'>Hot and dry</button>
+      <button type="button" class="chip" data-k="mild" data-p='{"Temperature":27,"RH":60,"Ws":15,"Rain":0,"FFMC":70,"DMC":8,"ISI":2,"Classes":0}'>Mild day</button>
+      <button type="button" class="chip" data-k="wet" data-p='{"Temperature":22,"RH":85,"Ws":14,"Rain":8,"FFMC":40,"DMC":3,"ISI":0.5,"Classes":0}'>Wet day</button>
+    </div>
+
+    <form action="{{ url_for('predict_data_point') }}" method="post">
+      <div class="grid">
+        {% for n,l,u,mn,mx,st,ph in W %}
+        <div class="field">
+          <label class="lab" for="{{ n }}">{{ l }}</label>
+          <div class="nw"><input id="{{ n }}" type="number" step="any" name="{{ n }}" placeholder="{{ ph }}" value="{{ f.get(n,'') }}" required><span class="u">{{ u }}</span></div>
+          <input type="range" data-for="{{ n }}" min="{{ mn }}" max="{{ mx }}" step="{{ st }}" value="{{ f.get(n) or mn }}" aria-label="{{ l }} slider">
+        </div>
+        {% endfor %}
+        {% for n,l,u,mn,mx,st,ph in F %}
+        <div class="field">
+          <label class="lab" for="{{ n }}">{{ l }}</label>
+          <div class="nw"><input id="{{ n }}" type="number" step="any" name="{{ n }}" placeholder="{{ ph }}" value="{{ f.get(n,'') }}" required></div>
+        </div>
+        {% endfor %}
+        <div class="field">
+          <div class="lab">Fire observed</div>
+          <div class="seg">
+            <label><input type="radio" name="Classes" value="0" {{ 'checked' if f.get('Classes','0')=='0' }}><span>No fire</span></label>
+            <label><input type="radio" name="Classes" value="1" {{ 'checked' if f.get('Classes')=='1' }}><span>Fire</span></label>
+          </div>
+        </div>
+        <div class="field" style="grid-column:1/-1">
+          <div class="lab">Region</div>
+          <div class="seg">
+            <label><input type="radio" name="Region" value="0" {{ 'checked' if f.get('Region','0')=='0' }}><span>Bejaia</span></label>
+            <label><input type="radio" name="Region" value="1" {{ 'checked' if f.get('Region')=='1' }}><span>Sidi Bel-abbes</span></label>
+          </div>
+        </div>
+      </div>
+      <button class="btn" type="submit">Predict FWI <span>→</span></button>
+    </form>
+  </section>
+
+  <aside class="panel glass result rise" style="--k:2">
+    <div class="lab">Predicted Fire Weather Index</div>
+    {% set has = results is defined %}
+    {% set r = results if has else 0 %}
+    {% set lvl = 0 if r < 5 else 1 if r < 10 else 2 if r < 20 else 3 if r < 30 else 4 %}
+    <div class="gwrap">
+      <svg viewBox="0 0 200 110" aria-hidden="true"><path class="tr" d="M15 100 A85 85 0 0 1 185 100"/><path class="ar" id="arc" d="M15 100 A85 85 0 0 1 185 100" pathLength="100"/></svg>
+      <div class="num" id="num" data-v="{{ r if has else '' }}" data-pct="{{ [[r / 40 * 100, 0]|max, 100]|min }}">{{ '--' if not has else '0.0' }}</div>
+    </div>
+    {% if has %}
+      <div class="level">{{ ['Low','Moderate','High','Very high','Extreme'][lvl] }}</div>
+      <div class="segs">{% for i in range(5) %}<i class="{{ 'on' if i <= lvl }}"></i>{% endfor %}</div>
+    {% else %}
+      <p class="empty">Your result shows up here.</p>
+    {% endif %}
+  </aside>
+
+</div>
+
+<script>
+  var num = document.getElementById('num'), arc = document.getElementById('arc');
+  if (num.dataset.v !== '') {
+    var v = parseFloat(num.dataset.v), pct = parseFloat(num.dataset.pct), t0 = null;
+    requestAnimationFrame(function () { arc.style.strokeDashoffset = 100 - pct; });
+    (function step(t) { t0 = t0 || t; var p = Math.min((t - t0) / 1300, 1); num.textContent = (v * (1 - Math.pow(1 - p, 3))).toFixed(1); if (p < 1) requestAnimationFrame(step); })(performance.now());
+  }
+  document.querySelectorAll('input[type=range]').forEach(function (r) {
+    var n = document.getElementById(r.dataset.for);
+    r.addEventListener('input', function () { n.value = r.value; });
+    n.addEventListener('input', function () { r.value = n.value; });
+  });
+  document.querySelectorAll('.chip').forEach(function (c) {
+    c.addEventListener('click', function () {
+      var d = JSON.parse(c.dataset.p);
+      Object.keys(d).forEach(function (k) {
+        if (k === 'Classes') { document.querySelector('[name=Classes][value="' + d[k] + '"]').checked = true; return; }
+        var n = document.getElementById(k); n.value = d[k]; n.dispatchEvent(new Event('input'));
+      });
+    });
+  });
+  var pk = new URLSearchParams(location.search).get('preset');
+  if (pk) { var pc = document.querySelector('.chip[data-k="' + pk + '"]'); if (pc) pc.click(); }
+  document.querySelector('form').addEventListener('submit', function () {
+    this.querySelector('.btn').firstChild.textContent = 'Predicting… ';
+  });
+</script>
+{% endblock %}

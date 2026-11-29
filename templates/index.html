@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <div>
+    <h1 class="rise">Forest fires in Algeria, <em>read from the weather.</em></h1>
+    <p class="rise" style="--k:1">244 days of weather and fire records from two regions of Algeria, each day labeled fire or not fire. Explore the data, then predict the Fire Weather Index.</p>
+    <div class="cta rise" style="--k:2">
+      <a class="btn" href="{{ url_for('predict_data_point') }}">Open the predictor ↗</a>
+      <a class="tl" href="#learn">Explore the data</a>
+    </div>
+  </div>
+
+  <aside class="gc rise" style="--k:3">
+    <div class="h">The dataset, June to September 2012</div>
+    <div class="gr"><div><b>Fire days</b><small>a fire was recorded</small></div><div class="v">138</div></div>
+    <div class="gr"><div><b>Not fire days</b><small>no fire recorded</small></div><div class="v">106</div></div>
+    <span class="tag">57% fire days</span>
+  </aside>
+</section>
+
+<section class="strip rise" style="--k:4">
+  <div class="fact"><b>244</b><span>daily records</span></div>
+  <div class="fact"><b>2</b><span>regions of Algeria</span></div>
+  <div class="fact"><b>9</b><span>inputs to the model</span></div>
+  <div class="fact"><b>Jun to Sep</b><span>the 2012 season</span></div>
+  <div class="fact"><b>FWI</b><span>what it predicts</span></div>
+</section>
+
+<section class="sec" id="learn">
+  <h2>Three things to know</h2>
+  <p class="lead">Tap a card to flip it.</p>
+  <div class="cards">
+    <button class="fl" type="button" aria-pressed="false">
+      <span class="in">
+        <span class="fc"><span class="no">01</span><h3>What is the Fire Weather Index?</h3><span class="tap">Tap to flip</span></span>
+        <span class="fc bk">A score for how intensely a fire could burn, worked out from the weather and how dry the fuel is. Higher means more dangerous. It is what this model predicts.</span>
+      </span>
+    </button>
+    <button class="fl" type="button" aria-pressed="false">
+      <span class="in">
+        <span class="fc"><span class="no">02</span><h3>Why two regions?</h3><span class="tap">Tap to flip</span></span>
+        <span class="fc bk">The data was recorded in Bejaia, in the north-east, and Sidi Bel-abbes, in the north-west. There are 122 days from each region.</span>
+      </span>
+    </button>
+    <button class="fl" type="button" aria-pressed="false">
+      <span class="in">
+        <span class="fc"><span class="no">03</span><h3>What are FFMC, DMC and ISI?</h3><span class="tap">Tap to flip</span></span>
+        <span class="fc bk">FFMC is how dry the leaf litter on the surface is. DMC is how dry the layer under it is. ISI is how fast a fire is expected to spread.</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>Fire days and <em>not fire</em> days</h2>
+  <p class="lead">Every one of the 244 days is labeled, and the two regions are split evenly.</p>
+  <div class="bar">
+    <div class="f"><span>Fire</span><span>138</span></div>
+    <div class="n"><span>Not fire</span><span>106</span></div>
+  </div>
+  <div class="reg">
+    <div class="rc"><b>Bejaia</b><span>North-east · 122 days</span></div>
+    <div class="rc"><b>Sidi Bel-abbes</b><span>North-west · 122 days</span></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Try it with your own numbers.</h2>
+  <div class="pre">
+    <a class="pl" href="{{ url_for('predict_data_point') }}?preset=hot">Hot and dry</a>
+    <a class="pl" href="{{ url_for('predict_data_point') }}?preset=mild">Mild day</a>
+    <a class="pl" href="{{ url_for('predict_data_point') }}?preset=wet">Wet day</a>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll('.fl').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    });
+  });
+</script>
+{% endblock %}
